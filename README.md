@@ -185,6 +185,56 @@ The demo (coming soon) will let you test this.
 
 🕹️ **Interactive demo:** coming soon. Tiny transformers trained from scratch on a made-up phonebook let you overfill a model past its capacity, sweep the selection ratio α, and see which facts each method remembers. Every number on the page will come from real training runs.
 
+### The experiment behind the demo
+This is a scaled-down replication of §2.2. Tiny GPT-style transformers (about 27k–400k parameters) are trained from scratch on a phonebook of 4-letter names → 8-digit numbers (≈ 26.6 bits per fact). Every method gets the same number of gradient steps:
+- **full:** standard training on the whole power-law distribution
+- **random:** a fixed random α-fraction of the facts
+- **lossh / losshf:** Algorithm 1, head selection, with or without flattening ([`selection.py`](demo/cramless/selection.py) is the code version of §2.4)
+
+Fact counts are set at 0.5×, 1×, 2× and 4× each model's theoretical capacity. A sanity check on a laptop CPU with the smallest model (capacity ≈ 2,045 facts) shows the cliff: with **1,022** facts, standard training gets **1,020** right; with **8,178** facts, it gets **0**.
+
+| File | What it is |
+|---|---|
+| [`demo/cramless/data.py`](demo/cramless/data.py) | Synthetic power-law phonebook |
+| [`demo/cramless/model.py`](demo/cramless/model.py) | Tiny GPT-2-style decoder (pre-LN blocks, tied embeddings) |
+| [`demo/cramless/selection.py`](demo/cramless/selection.py) | LossH / LossHF selection (Algorithm 1) |
+| [`demo/cramless/train.py`](demo/cramless/train.py) | One training run + evaluation |
+| [`demo/run_grid.py`](demo/run_grid.py) | Runs the grid, resumes, exports results |
+
+### Run it yourself (tested setup: Apple-silicon Mac, e.g. an M2 MacBook)
+Needs Python 3.10+. Training uses the Mac's GPU through PyTorch's MPS backend automatically, and falls back to the CPU (or uses CUDA on a PC with an NVIDIA GPU).
+
+```bash
+git clone https://github.com/josh-reed-dev/cram-less-to-fit-more.git
+cd cram-less-to-fit-more
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r demo/requirements.txt
+
+python demo/run_grid.py run --preset smoke   # ~1 min: checks everything works
+python demo/run_grid.py bench                # ms per step on CPU vs MPS
+```
+
+Then pick one:
+
+```bash
+# Quick: 32 runs, one model size (the cliff + the alpha sweep). Roughly 2-3 hours.
+caffeinate -i python demo/run_grid.py run --preset quick
+
+# Full: 80 runs (includes quick's 32), adds skewed data and a 4x bigger model. Roughly 6-8 hours.
+caffeinate -i python demo/run_grid.py run --preset full
+```
+
+`caffeinate -i` keeps the Mac awake; keep it plugged in. Each line prints the result and an ETA. Time estimates are rough until `bench` has run on your machine.
+
+**Stopping and resuming:** press Ctrl-C at any time. Every finished run is saved to `demo/runs/results.jsonl`, so re-running the same command skips finished runs and continues. Running `full` after `quick` reuses quick's 32 runs. Add `--device cpu` if MPS ever errors, and `--verbose` to see the learning curve.
+
+**Export results** (for the interactive page):
+```bash
+python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
+```
+
+**Simplifications vs. the paper:** shorter facts (8 digits, not 22), 2-layer models, loss only on the answer tokens, a coarse α grid, and one seed per setting.
+
 ---
 
 ## References
