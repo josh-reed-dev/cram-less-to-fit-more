@@ -233,6 +233,8 @@ caffeinate -i python demo/run_grid.py run --preset full
 python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
 ```
 
+**Preview the page locally:** `python -m http.server -d docs 8000`, then open http://localhost:8000. Without `docs/results.json` the page falls back to `docs/results.stub.json`, which holds **fake** numbers from `python demo/make_stub.py` (for building the page) and shows a "placeholder data" banner. Once `docs/results.json` is committed, the stub is ignored.
+
 **Simplifications vs. the paper:** shorter facts (8 digits, not 22), 2-layer models, loss only on the answer tokens, a coarse α grid, and one seed per setting.
 
 ---
