@@ -181,6 +181,10 @@ async function init() {
     $("status").textContent = "Placeholder data: these numbers are fake, for building the page. " +
       "Real training results replace them when they're ready.";
   }
+  // Hide the "still training" notes once the full preset's runs are exported.
+  const sizes = new Set(RUNS.map((r) => r.size)), betas = new Set(RUNS.map((r) => r.beta));
+  document.querySelectorAll(".pending-size").forEach((el) => { el.hidden = sizes.size > 1; });
+  document.querySelectorAll(".pending-beta").forEach((el) => { el.hidden = betas.size > 1; });
   refreshFilters();
   $("size").onchange = () => { refreshFilters(); drawAll(); };
   for (const id of ["beta", "metric"]) $(id).onchange = drawAll;

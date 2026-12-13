@@ -176,14 +176,14 @@ def selective_step(model, data_stream, alpha, batch_size, variant="LossHF"):
 
 If you keep α = 0.2, you throw away facts the larger model had room for, and it lands *below* its own capacity limit. That's the paper's central point: **the best data selection depends on model size.** In their runs the best α was 0.2 for 110M and 0.3 for 335M and 1.3B. Taken to the limit, a big enough model wants α = 1, plain training on everything.
 
-The [interactive demo](https://josh-reed-dev.github.io/cram-less-to-fit-more/) lets you test this.
+The [interactive demo](https://josh-reed-dev.github.io/cram-less-to-fit-more/) lets you test the first half: in our runs on one model, the best α falls from 0.75 to 0.25 as the data grows past capacity. The bigger-model comparison is still training (§5).
 </details>
 
 ---
 
 ## 5. Try it yourself
 
-🕹️ **Interactive demo:** [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/). Tiny transformers trained from scratch on a made-up phonebook let you overfill a model past its capacity, sweep the selection ratio α, and see which facts each method remembers. Every number on the page will come from real training runs.
+🕹️ **Interactive demo:** [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/). Tiny transformers trained from scratch on a made-up phonebook let you overfill a model past its capacity, sweep the selection ratio α, and see which facts each method remembers. Every number on the page comes from real training runs (results below).
 
 ### The experiment behind the demo
 This is a scaled-down replication of §2.2. Tiny GPT-style transformers (about 27k–400k parameters) are trained from scratch on a phonebook of 4-letter names → 8-digit numbers (≈ 26.6 bits per fact). Every method gets the same number of gradient steps:
@@ -192,6 +192,26 @@ This is a scaled-down replication of §2.2. Tiny GPT-style transformers (about 2
 - **lossh / losshf:** Algorithm 1, head selection, with or without flattening ([`selection.py`](demo/cramless/selection.py) is the code version of §2.4)
 
 Fact counts are set at 0.5×, 1×, 2× and 4× each model's theoretical capacity. A sanity check on a laptop CPU with the smallest model (capacity ≈ 2,045 facts) shows the cliff: with **1,022** facts, standard training gets **1,020** right; with **8,178** facts, it gets **0**.
+
+### Our replication: results so far
+
+**Run so far:** the `quick` grid, 32 runs. Model S has 103,488 parameters and a capacity of 2 × 103,488 ÷ 26.6 ≈ **7,788 facts**. Facts are uniform (β = 0), and every run gets 15,000 steps. "Correct" is the paper's expected count (sum of e^−loss over the facts); the greedy exact-match count is in brackets. Loss-based rows show the best α at each size.
+
+| Facts in training set | Full data | Random, α = 0.5 | Best LossH / LossHF | Best as % of capacity |
+|---|---|---|---|---|
+| 3,894 (0.5×) | **3,882** [3,890] | 1,947 | 3,073, LossHF α = 0.75 | 39% |
+| 7,788 (1×) | 2,586 [3,460] | 3,868 | **5,820** [6,022], LossHF α = 0.75 | 75% |
+| 15,576 (2×) | **86** [265] | 2,613 | **4,322** [4,436], LossHF α = 0.25 | 55% |
+| 31,153 (4×) | **0** [3] | 94 | **3,433** [4,636], LossH α = 0.25 | 44% |
+
+What it shows:
+- **The cliff replicates.** Below capacity, standard training gets 99.7% of facts right. At 2× capacity it gets 86, and at 4× it gets none, like the paper's 0.01M and 0.00M rows. Overfilling the model makes it recall *fewer* facts, not more.
+- **Loss-based selection rescues it, partly.** At 4× capacity, LossH still answers about 3,400 facts where full training answers 0. But it doesn't hold at the capacity line: about 75% of capacity at 1×, falling to 44% at 4×. The paper's best synthetic runs reached 65–75% of capacity. Our models are tiny (2 layers) and get a fixed step budget, so the gap is wider here.
+- **The best α moves down as the data grows:** 0.75 at 1× capacity, 0.25 at 2× and 4×. The right amount to keep depends on how much data there is relative to the model, which is the paper's central point.
+- **Below capacity, selection only costs you.** At 0.5× everything fits, so dropping facts just drops them.
+- **Honest caveat: random pruning holds its own on uniform data.** At α = 0.5, a fixed random half beats loss-based selection at 2× capacity (2,613 vs 2,105 for LossH and 1,111 for LossHF) and roughly ties at 1×. When every fact is equally common, *any* subset that fits is as good as another, so most of the gain here comes from shrinking the data to the right size (choosing α), not from *which* facts are kept. That fits the paper's theory. The paper's "random pruning doesn't help" result is from skewed real data (Wikipedia), where frequency varies and loss can find the frequent facts. We only ran random at α = 0.5, so we can't say whether random at α = 0.25 would match LossH at 4×.
+
+**Still training (the `full` grid):** skewed data (β = 1) for model S, and a 4× bigger model M. These answer the two questions the quick run can't: whether loss-based selection beats random once facts differ in frequency, and whether the best α moves *up* for a bigger model (§4). ⏳ *Results pending; this section and the demo will be updated when the runs finish.*
 
 | File | What it is |
 |---|---|
@@ -235,7 +255,7 @@ python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
 
 **Preview the page locally:** `python -m http.server -d docs 8000`, then open http://localhost:8000. Without `docs/results.json` the page falls back to `docs/results.stub.json`, which holds **fake** numbers from `python demo/make_stub.py` (for building the page) and shows a "placeholder data" banner. Once `docs/results.json` is committed, the stub is ignored.
 
-**Simplifications vs. the paper:** shorter facts (8 digits, not 22), 2-layer models, loss only on the answer tokens, a coarse α grid, and one seed per setting.
+**Simplifications vs. the paper:** shorter facts (8 digits, not 22), 2-layer models, loss only on the answer tokens, a coarse α grid, a fixed step budget instead of training to convergence, random pruning only at α = 0.5, and one seed per setting. With one seed, differences of a few hundred facts between methods may be noise.
 
 ---
 
@@ -243,7 +263,7 @@ python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
 
 This is a solo project. Josh Reed is the only team member and is responsible for every part: the paper write-up, the demo code and training runs, the interactive page, and the recorded presentation (one speaker).
 
-**AI assistance:** Josh designed the project and ran the experiments, analysis and presentation. Claude (Anthropic) helped write the demo code and the interactive viewer, as the assignment allows ("AI assistance is welcome").
+**AI assistance:** Josh designed the project and ran the experiments, analysis and presentation. Claude (Anthropic) helped write the demo code and the interactive viewer, and helped draft the write-up of the replication results from Josh's runs, as the assignment allows ("AI assistance is welcome").
 
 ---
 
