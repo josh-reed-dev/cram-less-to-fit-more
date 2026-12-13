@@ -243,6 +243,8 @@ python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
 
 This is a solo project. Josh Reed is the only team member and is responsible for every part: the paper write-up, the demo code and training runs, the interactive page, and the recorded presentation (one speaker).
 
+**AI assistance:** Josh designed the project and ran the experiments, analysis and presentation. Claude (Anthropic) helped write the demo code and the interactive viewer, as the assignment allows ("AI assistance is welcome").
+
 ---
 
 ## References
