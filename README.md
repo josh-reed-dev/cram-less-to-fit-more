@@ -1,13 +1,13 @@
 # Cram Less to Fit More: why pruning training data helps a model remember more facts
 
-> A paper presentation for DS 6340, Generative AI Models in Theory and Practice (Vanderbilt, Fall 2026) · Josh Reed
+> A paper presentation for DS 6340, Generative AI Models in Theory and Practice (Vanderbilt, Fall 2026) · Josh Reed (solo project)
 > Paper: Ye, Feldman & Talwar, *Cram Less to Fit More: Training Data Pruning Improves Memorization of Facts*, ICML 2026 ([arXiv:2604.08519](https://arxiv.org/abs/2604.08519))
 >
-> 🎥 Video: _coming soon_ · 🕹️ Interactive demo: _coming soon_ (§5)
+> 🎥 Video: _coming soon_ · 🕹️ Interactive demo: [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/) (§5)
 >
 > **Status: work in progress.**
 
-Read this page top to bottom. It is the whole presentation; the video follows the same sections.
+Read this page top to bottom. It is the whole presentation; the video follows the same sections, presented by Josh alone.
 
 ---
 
@@ -176,14 +176,14 @@ def selective_step(model, data_stream, alpha, batch_size, variant="LossHF"):
 
 If you keep α = 0.2, you throw away facts the larger model had room for, and it lands *below* its own capacity limit. That's the paper's central point: **the best data selection depends on model size.** In their runs the best α was 0.2 for 110M and 0.3 for 335M and 1.3B. Taken to the limit, a big enough model wants α = 1, plain training on everything.
 
-The demo (coming soon) will let you test this.
+The [interactive demo](https://josh-reed-dev.github.io/cram-less-to-fit-more/) lets you test this.
 </details>
 
 ---
 
 ## 5. Try it yourself
 
-🕹️ **Interactive demo:** coming soon. Tiny transformers trained from scratch on a made-up phonebook let you overfill a model past its capacity, sweep the selection ratio α, and see which facts each method remembers. Every number on the page will come from real training runs.
+🕹️ **Interactive demo:** [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/). Tiny transformers trained from scratch on a made-up phonebook let you overfill a model past its capacity, sweep the selection ratio α, and see which facts each method remembers. Every number on the page will come from real training runs.
 
 ### The experiment behind the demo
 This is a scaled-down replication of §2.2. Tiny GPT-style transformers (about 27k–400k parameters) are trained from scratch on a phonebook of 4-letter names → 8-digit numbers (≈ 26.6 bits per fact). Every method gets the same number of gradient steps:
@@ -236,6 +236,12 @@ python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
 **Preview the page locally:** `python -m http.server -d docs 8000`, then open http://localhost:8000. Without `docs/results.json` the page falls back to `docs/results.stub.json`, which holds **fake** numbers from `python demo/make_stub.py` (for building the page) and shows a "placeholder data" banner. Once `docs/results.json` is committed, the stub is ignored.
 
 **Simplifications vs. the paper:** shorter facts (8 digits, not 22), 2-layer models, loss only on the answer tokens, a coarse α grid, and one seed per setting.
+
+---
+
+## Contributions
+
+This is a solo project. Josh Reed is the only team member and is responsible for every part: the paper write-up, the demo code and training runs, the interactive page, and the recorded presentation (one speaker).
 
 ---
 
