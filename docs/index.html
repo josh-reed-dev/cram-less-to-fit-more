@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fill the suitcase: Cram Less to Fit More, interactive</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main class="viz-root">
+  <header>
+    <h1>Fill the suitcase</h1>
+    <p class="lede">An interactive companion to <em>Cram Less to Fit More: Training Data Pruning Improves
+      Memorization of Facts</em> (Ye, Feldman &amp; Talwar, ICML 2026). Every number here comes from
+      real training runs of tiny transformers on a made-up phonebook. <a href="https://github.com/josh-reed-dev/cram-less-to-fit-more">Code and write-up</a>.</p>
+    <div id="status" class="notice" hidden></div>
+  </header>
+
+  <section class="controls" aria-label="Filters">
+    <label>Model size <select id="size"></select></label>
+    <label>Skew β <select id="beta"></select></label>
+    <label>Count a fact as correct by
+      <select id="metric">
+        <option value="greedy">greedy decoding (exact answer)</option>
+        <option value="expected">expected, as in the paper (e<sup>−loss</sup>)</option>
+      </select>
+    </label>
+  </section>
+
+  <section>
+    <h2>1 · How big is the suitcase?</h2>
+    <p>A transformer stores roughly <strong>2 bits per parameter</strong>. Each phone number here is 8 random
+      digits, so it carries 8 × log₂10 ≈ <strong>26.6 bits</strong>.</p>
+    <div class="stat" id="capacity"></div>
+  </section>
+
+  <section>
+    <h2>2 · Overfill it</h2>
+    <p class="predict">🤔 <strong>Predict first:</strong> if you give the model 4× more facts than fit,
+      will it answer more facts correctly, or fewer?</p>
+    <div id="cliff" class="chart" role="img" aria-label="Facts answered correctly versus facts in the training set"></div>
+    <p class="caption">What to notice: standard training (<span class="key k1"></span>full data) rises, then falls
+      once the training set outgrows the model. Loss-based selection keeps the count near the capacity line.
+      Selection methods show their best α at each point; hover to see it.</p>
+    <details><summary>Table view</summary><div id="cliff-table"></div></details>
+  </section>
+
+  <section>
+    <h2>3 · Find the sweet spot for α</h2>
+    <p class="predict">🤔 <strong>Predict first:</strong> α is the fraction of facts the selector lets through.
+      Too small wastes room; too big overfills. Where's the peak? Now switch to the bigger model: does the
+      peak move left or right?</p>
+    <label class="inline">Facts in training set <select id="facts-a"></select></label>
+    <div id="alpha" class="chart" role="img" aria-label="Facts answered correctly versus selection ratio alpha"></div>
+    <p class="caption">The dashed line is full-data training (α = 1, no selection).</p>
+    <details><summary>Table view</summary><div id="alpha-table"></div></details>
+  </section>
+
+  <section>
+    <h2>4 · Which facts got packed?</h2>
+    <p class="predict">🤔 <strong>Predict first:</strong> with a skewed dataset (β = 1), which facts does
+      LossHF train on less than full training does: the common ones, the rare ones, or both?</p>
+    <div class="row">
+      <label class="inline">Facts <select id="facts-r"></select></label>
+      <label class="inline">Compare full data with <select id="method-r"></select></label>
+    </div>
+    <div class="pair">
+      <div id="usage" class="chart small" role="img" aria-label="Times each fact was trained on, by frequency rank"></div>
+      <div id="byrank" class="chart small" role="img" aria-label="Share of facts answered correctly, by frequency rank"></div>
+    </div>
+    <p class="caption">Facts are ordered by how common they are in the data (rank 1 = most common, log scale).</p>
+  </section>
+
+  <footer>
+    <p>Setup: GPT-2-style decoder (2 layers), facts are <code>&lt;bos&gt; abcd | 12345678 &lt;eos&gt;</code>,
+      trained from scratch with the same number of gradient steps for every method. <strong>Full</strong>:
+      standard training. <strong>Random</strong>: a fixed random α-fraction of facts. <strong>LossH</strong>:
+      keep facts whose loss is in the lowest α of each batch. <strong>LossHF</strong>: LossH, but also skip
+      already-memorized facts with probability 1 − loss/τ. A scaled-down replication; the paper uses a 110M
+      model and 22-digit numbers.</p>
+  </footer>
+</main>
+</body>
+</html>
