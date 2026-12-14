@@ -176,7 +176,7 @@ def selective_step(model, data_stream, alpha, batch_size, variant="LossHF"):
 
 If you keep α = 0.2, you throw away facts the larger model had room for, and it lands *below* its own capacity limit. That's the paper's central point: **the best data selection depends on model size.** In their runs the best α was 0.2 for 110M and 0.3 for 335M and 1.3B. Taken to the limit, a big enough model wants α = 1, plain training on everything.
 
-The [interactive demo](https://josh-reed-dev.github.io/cram-less-to-fit-more/) lets you test the first half: in our runs on one model, the best α falls from 0.75 to 0.25 as the data grows past capacity. The bigger-model comparison is still training (§5).
+Our replication shows both halves (§5). On about the same data (~31k facts), the best α goes **up from 0.25 to 0.5** when the model is 4× bigger, and the bigger model answers about 16,000 facts to the small one's 3,400. On ~15k facts the bigger model doesn't want pruning at all: plain training (α = 1) wins. You can check this in the [interactive demo](https://josh-reed-dev.github.io/cram-less-to-fit-more/) by switching between model S and model M.
 </details>
 
 ---
@@ -205,9 +205,13 @@ This is a scaled-down replication of §2.2. Tiny GPT-style transformers (about 2
 
 Fact counts are set at 0.5×, 1×, 2× and 4× each model's theoretical capacity. A sanity check on a laptop CPU with the smallest model (capacity ≈ 2,045 facts) shows the cliff: with **1,022** facts, standard training gets **1,020** right; with **8,178** facts, it gets **0**.
 
-### Our replication: results so far
+### Our replication: results
 
-**Run so far:** the `quick` grid, 32 runs. Model S has 103,488 parameters and a capacity of 2 × 103,488 ÷ 26.6 ≈ **7,788 facts**. Facts are uniform (β = 0), and every run gets 15,000 steps. "Correct" is the paper's expected count (sum of e^−loss over the facts); the greedy exact-match count is in brackets. Loss-based rows show the best α at each size.
+**What ran:** the `full` grid, 80 runs on a laptop: two model sizes and two levels of skew. "Correct" is the paper's expected count (sum of e^−loss over the facts); the greedy exact-match count is in brackets. Loss-based rows show the best α at each size.
+
+#### Model S, uniform facts (β = 0)
+
+Model S has 103,488 parameters and a capacity of 2 × 103,488 ÷ 26.6 ≈ **7,788 facts**. Every model S run gets 15,000 steps.
 
 | Facts in training set | Full data | Random, α = 0.5 | Best LossH / LossHF | Best as % of capacity |
 |---|---|---|---|---|
@@ -228,9 +232,51 @@ What it shows:
 - **The best α moves down as the data grows:** 0.75 at 1× capacity, 0.25 at 2× and 4×. The right amount to keep depends on how much data there is relative to the model, which is the paper's central point.
 - **The best run hadn't finished learning.** At 4× capacity, LossH is still climbing when the 15,000-step budget runs out (third figure), while full training and random pruning are flat near 0. With a longer budget the gap to the capacity line would likely shrink, which matches the paper training to convergence.
 - **Below capacity, selection only costs you.** At 0.5× everything fits, so dropping facts just drops them.
-- **Honest caveat: random pruning holds its own on uniform data.** At α = 0.5, a fixed random half beats loss-based selection at 2× capacity (2,613 vs 2,105 for LossH and 1,111 for LossHF) and roughly ties at 1×. When every fact is equally common, *any* subset that fits is as good as another, so most of the gain here comes from shrinking the data to the right size (choosing α), not from *which* facts are kept. That fits the paper's theory. The paper's "random pruning doesn't help" result is from skewed real data (Wikipedia), where frequency varies and loss can find the frequent facts. We only ran random at α = 0.5, so we can't say whether random at α = 0.25 would match LossH at 4×.
+- **Honest caveat: random pruning holds its own on uniform data.** At α = 0.5, a fixed random half beats loss-based selection at 2× capacity (2,613 vs 2,105 for LossH and 1,111 for LossHF) and roughly ties at 1×. When every fact is equally common, *any* subset that fits is as good as another, so most of the gain here comes from shrinking the data to the right size (choosing α), not from *which* facts are kept. That fits the paper's theory. The paper's "random pruning doesn't help" result is from skewed real data (Wikipedia), where frequency varies and loss can find the frequent facts. We only ran random at α = 0.5, so we can't say whether random at α = 0.25 would match LossH at 4×. The skewed runs below test the other half.
 
-**Still training (the `full` grid):** skewed data (β = 1) for model S, and a 4× bigger model M. These answer the two questions the quick run can't: whether loss-based selection beats random once facts differ in frequency, and whether the best α moves *up* for a bigger model (§4). ⏳ *Results pending; this section and the demo will be updated when the runs finish.*
+#### Model S, skewed facts (β = 1)
+
+Same model and step budget, but facts are drawn with $\Pr[\text{fact}_i] \propto 1/i$, so a few facts are very common and most are rare. "Correct" still counts every fact equally.
+
+| Facts in training set | Full data | Random, α = 0.5 | Best LossH | Best LossHF | Best as % of capacity |
+|---|---|---|---|---|---|
+| 3,894 (0.5×) | **3,871** [3,892] | 1,947 | 1,071, α = 0.75 | 1,060, α = 0.75 | 50% (full) |
+| 7,788 (1×) | 2,333 [2,894] | **3,865** [3,894] | 1,671, α = 0.75 | 1,859, α = 0.75 | 50% (random) |
+| 15,576 (2×) | 1,824 [2,318] | 2,103 [2,846] | 2,226, α = 0.75 | **3,016** [3,138], α = 0.75 | 39% |
+| 31,153 (4×) | 1,407 [1,874] | 1,735 [2,214] | 2,631, α = 0.75 | **3,976** [4,408], α = 0.75 | 51% |
+
+![Facts answered correctly vs facts in the training set on skewed data: full training declines slowly with no cliff, and LossHF rises to about 4,000 at 4x capacity](figures/cliff_S_b1.png)
+
+![Facts answered correctly vs selection ratio alpha on skewed data: the best alpha is 0.75 at every size, and small alpha keeps very few distinct facts](figures/alpha_S_b1.png)
+
+What it shows:
+- **No cliff for full training.** The common facts are seen often enough to stick, so full training declines slowly (3,871 → 1,407) instead of falling to 0.
+- **Here, *which* facts you keep matters.** At 2× and 4× capacity, LossHF beats a random half by 43% and 129% (3,016 vs 2,103; 3,976 vs 1,735). On uniform data random held its own; once frequency varies, loss finds the facts worth keeping. That fits the paper's finding on skewed real data (Wikipedia) that loss-based selection beats random pruning.
+- **Flattening matters on skewed data.** LossHF beats LossH at 2× and 4× (3,016 vs 2,226; 3,976 vs 2,631), where on uniform data neither won consistently. Without flattening, the low-loss part of each batch is mostly repeat copies of the most common facts, which the model already knows.
+- **Small α backfires.** α is a percentile of each sampled batch, not a share of distinct facts. On skewed data the lowest-loss quarter of a batch is almost all the few most common facts, so at α = 0.25 the model learns only ~30–220 facts. The best α is 0.75 at every size, the top of our grid, so the true best may be higher.
+- **Honest caveats:** at 1× capacity a random half still wins (3,865, about half of capacity), and below capacity full training wins, as on uniform data.
+
+#### Model M, 4× bigger (β = 0)
+
+Model M has 403,584 parameters, so its capacity is ≈ **30,373 facts**. It gets 30,000 steps. Model M ran only full training and LossH (no random pruning, no LossHF).
+
+| Facts in training set | Full data | Best LossH | Best as % of capacity |
+|---|---|---|---|
+| 15,186 (0.5×) | **15,132** [15,178] | 11,889, α = 0.75 | 50% (full) |
+| 30,373 (1×) | 3,240 [4,641] | **16,050** [16,258], α = 0.5 | 53% |
+| 60,745 (2×) | **9** [83] | **16,253** [16,714], α = 0.25 | 54% |
+| 121,491 (4×) | **0** [0] | 1,361 [2,609], α = 0.25 | 4% |
+
+![Facts answered correctly vs facts in the training set for model M: full training falls from 15,132 to 0 while LossH holds about 16,000 at 1x and 2x capacity](figures/cliff_M_b0.png)
+
+![Facts answered correctly vs selection ratio alpha for model M: the best alpha is 0.5 at 1x capacity and 0.25 at 2x and 4x](figures/alpha_M_b0.png)
+
+![Learning curves for model M at 4x capacity: LossH is still climbing steeply when the 30,000-step budget runs out](figures/curves_M_b0.png)
+
+What it shows:
+- **The cliff replicates at the bigger size.** Full training goes from 15,132 facts (all but 54) to 3,240, 9 and 0 as the data grows to 4× capacity.
+- **The best α moves up for the bigger model (§4).** Compare the two models on about the same data. With ~31k facts, model S's best α is 0.25 (3,433 correct) and model M's is 0.5 (16,050 correct). With ~15k facts, model S's best α is 0.25 and model M wants no pruning at all: full training (α = 1) wins. A bigger model has room for more facts, so the best selection lets more in, the paper's central point.
+- **Model M at 4× ran out of steps.** LossH gets only 1,361 facts and is still climbing steeply when the budget ends (third figure): 854 → 1,149 → 1,361 over the last 6,000 steps. With 121k facts, 30,000 steps aren't enough to find and learn the facts worth keeping, so this point says more about our step budget than about the method.
 
 | File | What it is |
 |---|---|

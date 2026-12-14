@@ -42,10 +42,12 @@
     <p class="predict">🤔 <strong>Predict first:</strong> if you give the model 4× more facts than fit,
       will it answer more facts correctly, or fewer?</p>
     <div id="cliff" class="chart" role="img" aria-label="Facts answered correctly versus facts in the training set"></div>
-    <p class="caption">What to notice: below capacity, standard training (<span class="key k1"></span>full data)
-      gets nearly every fact right. Once the training set outgrows the model it falls off a cliff, to about
-      zero at 2× and 4× capacity. Loss-based selection degrades far more gently, but it doesn't reach the
-      capacity line: in these small runs it holds about 45–75% of capacity, not the full amount.
+    <p class="caption">What to notice: on uniform data (β = 0), standard training (<span class="key k1"></span>full data)
+      gets nearly every fact right below capacity. Once the training set outgrows the model it falls off a
+      cliff, to about zero at 2× and 4× capacity, for both model sizes. Loss-based selection degrades far more
+      gently, but it doesn't reach the capacity line: in these small runs it holds about 45–75% of capacity,
+      not the full amount (model M at 4× ran out of training steps). Now switch to β = 1: there's no cliff,
+      because the common facts are seen often enough to stick, but LossHF still ends up far ahead at 4×.
       Selection methods show their best α at each point; hover to see it.</p>
     <details><summary>Table view</summary><div id="cliff-table"></div></details>
   </section>
@@ -61,7 +63,9 @@
     <p class="caption">The dashed line is full-data training (α = 1, no selection). Random pruning is drawn at
       α = 0.5 only. Watch it at 2× capacity: on uniform data, a random half can beat loss-based selection at the
       same α, because when every fact is equally common, <em>any</em> subset that fits works. Loss-based
-      selection wins by letting you pick the right α, and it earns its keep on skewed data.</p>
+      selection wins by letting you pick the right α, and it earns its keep on skewed data: at β = 1, LossHF
+      beats random pruning at 2× and 4× capacity. Then compare model S at 31,153 facts with model M at 30,373:
+      on about the same data, the bigger model's peak sits further right (α = 0.25 → 0.5).</p>
     <details><summary>Table view</summary><div id="alpha-table"></div></details>
   </section>
 
