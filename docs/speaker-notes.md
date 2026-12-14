@@ -244,12 +244,89 @@ Say these the first time each comes up. They're repeated below where they first 
 - Little models, about **a hundred thousand** and **four hundred thousand** parameters. **Eighty** training runs.
 - A fake phonebook again: **four-letter names**, **eight-digit numbers**.
 - *(Show the cliff chart.)* **The cliff shows up.** Under capacity, normal training gets almost everything. At **four times** capacity, it gets **zero**.
-- The loss trick still gets about **thirty-four hundred** facts there.
-- *(Switch beta to 1.)* On lopsided data, **which** facts you keep matters. Loss-based gets **more than double** what random does at four times capacity.
+- The loss trick still gets about **forty-six hundred** facts there. (Thirty-four hundred with the paper's scoring; see step 11 below.)
+- *(Switch beta to 1.)* On lopsided data, **which** facts you keep matters. Loss-based gets about **double** what random does at four times capacity.
 - *(Switch model S to model M.)* **The bigger model wants a bigger alpha.** Point two five for the small one, point five for the four-times bigger one. Same as the paper.
 - Honest caveats: my models are tiny, I didn't train to the finish, and I ran one seed each. Small differences might be noise.
 - One surprise: on **evenly spread** data, a **random** half did about as well. When every fact is equally common, any subset that fits is as good as another.
 - The link's in the README. **Go play with it.**
+
+### 5.1 Demo walkthrough, click by click
+
+The bullets above are the short version. This is the long one, for recording the demo live. Every number below is what the page shows on hover (greedy metric unless a step says otherwise). The 🔸 steps are optional; skip them to stay near three minutes.
+
+**Setup, before you hit record**
+- Open [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/). Light mode, browser zoom around 110%.
+- Check there's **no yellow notice** under the title. If it says "Placeholder data", you're on the stub; hard-refresh.
+- The three filters at the top are **Model size**, **Skew β**, and **Count a fact as correct by**. They don't follow you down the page, so you'll scroll back up to change them.
+- Starting state: Model size **S**, Skew β **0 (uniform)**, correct by **greedy decoding (exact answer)**. That's the default on load.
+
+**Step 1. Title and filters** *(Show: top of the page.)*
+- Point at the title, then the three filters.
+- Say: "This is my replication. Every number here is from a real training run. Up top I can pick the model size, how lopsided the data is, and how we score a correct answer."
+
+**Step 2. §1 "How big is the suitcase?"** *(Show: the capacity box.)*
+- On screen: "Model **S** has 103,488 parameters → … ≈ **7,788 facts**."
+- Say: "Model S has about a hundred thousand parameters. At two bits each, and about twenty-seven bits per phone number, it can hold about **seventy-eight hundred** facts. That's the suitcase."
+
+**Step 3. §2 "Overfill it": the predict prompt** *(Show: the 🤔 line above the chart.)*
+- Read it: "If you give the model four times more facts than fit, will it answer more facts correctly, or fewer?"
+- *(Pause one second.)*
+
+**Step 4. §2 cliff chart, β = 0** *(Show: the chart.)*
+- On screen: x is facts in the training set (3,894 / 7,788 / 15,576 / 31,153, so half, 1×, 2×, 4× capacity). Dashed line = capacity ≈ 7,788. Dotted line = every fact correct.
+- Point at the **blue Full data line**: it sits on the dotted line at the first point, then falls.
+- Hover the **last point (31,153)**. The box shows Full data **3**, Random prune **320**, LossH **4,636 (best α = 0.25)**, LossHF **3,501 (best α = 0.25)**.
+- Say: "Under capacity, normal training gets almost **everything**. At four times capacity, it gets **three** facts. That's the **cliff**."
+- Say: "The loss trick, with alpha a quarter, still gets about **forty-six hundred**. It doesn't reach the capacity line, but it doesn't fall off the cliff."
+- 🔸 Click **Table view** under the chart to show the same numbers as a table, then click it closed.
+
+**Step 5. Switch Skew β to 1** *(Scroll up. Set Skew β → "1 (very skewed)". Scroll back to §2.)*
+- On screen: no cliff. The blue line slides down slowly instead.
+- Hover the **last point (31,153)**: Full data **1,874**, Random prune **2,214**, LossH **2,973 (α = 0.75)**, LossHF **4,408 (α = 0.75)**.
+- Say: "Now the data is lopsided, like real data. There's no cliff, because the common facts show up often enough to stick."
+- Say: "But at four times capacity, LossHF gets about **forty-four hundred**. That's about **double** random pruning. So **which** facts you keep matters."
+
+**Step 6. §3 "Find the sweet spot for α", β = 1** *(Scroll to §3. Leave β at 1.)*
+- On screen: x is α (fraction of facts let through), the dashed blue line is full data. The **Facts in training set** dropdown starts at **31,153**.
+- Point at the **yellow LossHF line**: it climbs to **4,408 at α = 0.75**. Random prune is the single orange dot at α = 0.5 (**2,214**). The dashed line says **full data: 1,874**.
+- Say: "This is the knob. Alpha is how much you let through. On lopsided data, LossHF at alpha three-quarters beats both random and full training."
+
+**Step 7. §3, β = 0, the peak moves** *(Scroll up. Set Skew β → "0 (uniform)". Scroll back to §3.)*
+- Facts still **31,153**. On screen: LossH peaks at **α = 0.25 (4,636)**, then drops to almost nothing. Full data: **3**.
+- Change **Facts in training set → 7,788** (1× capacity). Now the lines climb all the way right: LossHF **6,022 at α = 0.75**, full data **3,460**.
+- Say: "With more data, the best alpha moves **left**. More facts, so you let a smaller share through. Same idea as the paper."
+- 🔸 Change **Facts → 15,576** (2×). Random prune at α = 0.5 gets **3,486**, more than LossH at the same α (**3,086**).
+- 🔸 Say: "One surprise. On evenly spread data, a random half does about as well. When every fact is equally common, any subset that fits is as good as another."
+
+**Step 8. §4 "Which facts got packed?"** *(Scroll up. Set Skew β → "1 (very skewed)". Scroll to §4.)*
+- Read the 🤔 prompt: "Which facts does LossHF train on less than full training does: the common ones, the rare ones, or both?"
+- Leave **Facts** at **31,153**. Set **Compare full data with → "LossHF, α = 0.75"** (it starts on "Random prune, α = 0.5").
+- On screen, two charts, both with frequency rank on a log x-axis (rank 1 = most common):
+  - **Left, "Times trained on (per fact)":** the blue full-data line starts way higher on the left. Full trains the most common fact about **700,000** times; LossHF about **57,000**. In the middle (rank ~1,000 to 2,000) the yellow line is **above** the blue one. At the far right, both are low.
+  - **Right, "% answered correctly":** both start at 100%. Blue falls off around rank 1,000. Yellow holds on much longer: around rank 2,000 it's about **67%** vs **36%**, and around rank 3,000 about **56%** vs **13%**. Past rank ~20,000, both are at zero.
+- Say: "The answer is **both ends**. LossHF trains the common facts about **twelve times less**, because it already knows them cold."
+- Say: "It spends that time on the **middle** facts, and those are the ones it now remembers. The rarest facts it gives up on, on purpose."
+
+**Step 9. Switch Model size to M** *(Scroll up. Set Model size → M.)*
+- Skew β jumps to **0 (uniform)** by itself. Model M only has uniform runs, and only Full data and LossH.
+- §1 now says **403,584 parameters → ≈ 30,373 facts**. Say: "Model M is four times bigger, so it holds about **thirty thousand** facts."
+- §2 cliff: hover the last point (**121,491**, 4×). Full data **0**, LossH **2,609 (α = 0.25)**. Say: "Same cliff on the bigger model."
+
+**Step 10. §3, bigger model, bigger α** *(Scroll to §3.)*
+- The Facts dropdown resets to **15,186**. Set **Facts in training set → 30,373**.
+- On screen: LossH peaks at **α = 0.5 (16,258)**. Full data: **4,641**.
+- Say: "Compare this with model S on about the same data, thirty-one thousand facts. The small model wanted alpha **a quarter**. The four-times bigger one wants **a half**."
+- Say: "**The bigger model wants a bigger alpha.** That's the paper's main point, and it shows up even at this tiny scale."
+- 🔸 Set **Facts → 15,186**. Full data **15,178**, better than any LossH point (best **11,946** at α = 0.75). Say: "And when everything fits, just train on all of it. Alpha one."
+
+**Step 11 🔸. The metric toggle** *(Scroll up. Set Count a fact as correct by → "expected, as in the paper".)*
+- Numbers drop a bit, most near the cliff. Model M at 30,373: LossH α = 0.5 goes from 16,258 to **16,050**. Model S, β = 0, 31,153: LossH goes from 4,636 to **3,433**. That's the "thirty-four hundred" in the README.
+- Say: "This is the paper's scoring. It gives partial credit by confidence. The story doesn't change."
+- Set it back to **greedy** if you keep recording.
+
+**Step 12. Close out** *(Scroll back to the top.)*
+- Say the honest caveats from above (tiny models, not trained to the finish, one seed each), then: "The link's in the README. **Go play with it.**"
 
 ### Wrap
 - So: **cram less, fit more.**
