@@ -204,10 +204,17 @@ Fact counts are set at 0.5×, 1×, 2× and 4× each model's theoretical capacity
 | 15,576 (2×) | **86** [265] | 2,613 | **4,322** [4,436], LossHF α = 0.25 | 55% |
 | 31,153 (4×) | **0** [3] | 94 | **3,433** [4,636], LossH α = 0.25 | 44% |
 
+![Facts answered correctly vs facts in the training set: full training falls to 0 past capacity while LossH and LossHF stay in the thousands](figures/cliff_S_b0.png)
+
+![Facts answered correctly vs selection ratio alpha at 0.5x, 1x, 2x and 4x capacity: the best alpha moves from 0.75 to 0.25](figures/alpha_S_b0.png)
+
+![Learning curves at 4x capacity: full data and random pruning stay near 0, LossH is still rising at the end of the step budget](figures/curves_S_b0.png)
+
 What it shows:
 - **The cliff replicates.** Below capacity, standard training gets 99.7% of facts right. At 2× capacity it gets 86, and at 4× it gets none, like the paper's 0.01M and 0.00M rows. Overfilling the model makes it recall *fewer* facts, not more.
 - **Loss-based selection rescues it, partly.** At 4× capacity, LossH still answers about 3,400 facts where full training answers 0. But it doesn't hold at the capacity line: about 75% of capacity at 1×, falling to 44% at 4×. The paper's best synthetic runs reached 65–75% of capacity. Our models are tiny (2 layers) and get a fixed step budget, so the gap is wider here.
 - **The best α moves down as the data grows:** 0.75 at 1× capacity, 0.25 at 2× and 4×. The right amount to keep depends on how much data there is relative to the model, which is the paper's central point.
+- **The best run hadn't finished learning.** At 4× capacity, LossH is still climbing when the 15,000-step budget runs out (third figure), while full training and random pruning are flat near 0. With a longer budget the gap to the capacity line would likely shrink, which matches the paper training to convergence.
 - **Below capacity, selection only costs you.** At 0.5× everything fits, so dropping facts just drops them.
 - **Honest caveat: random pruning holds its own on uniform data.** At α = 0.5, a fixed random half beats loss-based selection at 2× capacity (2,613 vs 2,105 for LossH and 1,111 for LossHF) and roughly ties at 1×. When every fact is equally common, *any* subset that fits is as good as another, so most of the gain here comes from shrinking the data to the right size (choosing α), not from *which* facts are kept. That fits the paper's theory. The paper's "random pruning doesn't help" result is from skewed real data (Wikipedia), where frequency varies and loss can find the frequent facts. We only ran random at α = 0.5, so we can't say whether random at α = 0.25 would match LossH at 4×.
 
@@ -220,6 +227,7 @@ What it shows:
 | [`demo/cramless/selection.py`](demo/cramless/selection.py) | LossH / LossHF selection (Algorithm 1) |
 | [`demo/cramless/train.py`](demo/cramless/train.py) | One training run + evaluation |
 | [`demo/run_grid.py`](demo/run_grid.py) | Runs the grid, resumes, exports results |
+| [`demo/make_figures.py`](demo/make_figures.py) | Draws the static figures in [`figures/`](figures) from `docs/results.json` |
 
 ### Run it yourself (tested setup: Apple-silicon Mac, e.g. an M2 MacBook)
 Needs Python 3.10+. Training uses the Mac's GPU through PyTorch's MPS backend automatically, and falls back to the CPU (or uses CUDA on a PC with an NVIDIA GPU).
@@ -252,6 +260,8 @@ caffeinate -i python demo/run_grid.py run --preset full
 ```bash
 python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
 ```
+
+**Redraw the README figures:** `python demo/make_figures.py` (reads `docs/results.json`, writes `figures/*.png`, one set per model size and β).
 
 **Preview the page locally:** `python -m http.server -d docs 8000`, then open http://localhost:8000. Without `docs/results.json` the page falls back to `docs/results.stub.json`, which holds **fake** numbers from `python demo/make_stub.py` (for building the page) and shows a "placeholder data" banner. Once `docs/results.json` is committed, the stub is ignored.
 
