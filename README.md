@@ -185,6 +185,18 @@ The [interactive demo](https://josh-reed-dev.github.io/cram-less-to-fit-more/) l
 
 🕹️ **Interactive demo:** [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/). Tiny transformers trained from scratch on a made-up phonebook let you overfill a model past its capacity, sweep the selection ratio α, and see which facts each method remembers. Every number on the page comes from real training runs (results below).
 
+**If the live demo is down**, run the same page from a copy of this repo. It needs only Python 3, with no installs and no internet (the results and the Plotly library are both in `docs/`):
+
+```bash
+git clone https://github.com/josh-reed-dev/cram-less-to-fit-more.git   # or unzip the submitted repo
+cd cram-less-to-fit-more
+python3 -m http.server -d docs 8000
+```
+
+Then open http://localhost:8000. Double-clicking `docs/index.html` won't work: browsers block a `file://` page from loading `results.json`, so the charts stay empty. Serve it as above.
+
+*Tested off the author's laptop on 2026-12-13:* the live page, `results.json` and the scripts load without logging in, and every chart and dropdown renders at desktop width (1280 px) and phone width (390 px) in Firefox on a separate Linux machine.
+
 ### The experiment behind the demo
 This is a scaled-down replication of §2.2. Tiny GPT-style transformers (about 27k–400k parameters) are trained from scratch on a phonebook of 4-letter names → 8-digit numbers (≈ 26.6 bits per fact). Every method gets the same number of gradient steps:
 - **full:** standard training on the whole power-law distribution
@@ -253,7 +265,7 @@ caffeinate -i python demo/run_grid.py run --preset full
 python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
 ```
 
-**Preview the page locally:** `python -m http.server -d docs 8000`, then open http://localhost:8000. Without `docs/results.json` the page falls back to `docs/results.stub.json`, which holds **fake** numbers from `python demo/make_stub.py` (for building the page) and shows a "placeholder data" banner. Once `docs/results.json` is committed, the stub is ignored.
+**Preview the page locally:** `python3 -m http.server -d docs 8000`, then open http://localhost:8000. Without `docs/results.json` the page falls back to `docs/results.stub.json`, which holds **fake** numbers from `python demo/make_stub.py` (for building the page) and shows a "placeholder data" banner. Once `docs/results.json` is committed, the stub is ignored.
 
 **Simplifications vs. the paper:** shorter facts (8 digits, not 22), 2-layer models, loss only on the answer tokens, a coarse α grid, a fixed step budget instead of training to convergence, random pruning only at α = 0.5, and one seed per setting. With one seed, differences of a few hundred facts between methods may be noise.
 
@@ -264,6 +276,12 @@ python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
 This is a solo project. Josh Reed is the only team member and is responsible for every part: the paper write-up, the demo code and training runs, the interactive page, and the recorded presentation (one speaker).
 
 **AI assistance:** Josh designed the project and ran the experiments, analysis and presentation. Claude (Anthropic) helped write the demo code and the interactive viewer, and helped draft the write-up of the replication results from Josh's runs, as the assignment allows ("AI assistance is welcome").
+
+---
+
+## Licenses
+
+The interactive page bundles [plotly.js](https://github.com/plotly/plotly.js) v2.35.2 (`docs/vendor/`, MIT license, © Plotly, Inc.) so it runs offline.
 
 ---
 
