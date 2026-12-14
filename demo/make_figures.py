@@ -60,7 +60,7 @@ def fig_cliff(runs, title, out):
     ax.set_xticks(ns, [f"{n:,}\n({n / cap:.1f}× cap)" for n in ns])
     ax.set_xlabel("Facts in the training set")
     ax.set_ylabel("Facts answered correctly")
-    ax.set_title(f"The cliff: past capacity, full training recalls almost nothing\n{title}")
+    ax.set_title(f"Facts recalled as the data outgrows the model\n{title}")
     ax.legend(fontsize=8)
     ax.grid(alpha=0.3)
     fig.tight_layout()
@@ -76,6 +76,8 @@ def fig_alpha(runs, title, out):
     for ax, n in zip(axes, ns):
         for m in ["lossh", "losshf"]:
             rs = sorted((r for r in runs if r["method"] == m and r["n_facts"] == n), key=lambda r: r["alpha"])
+            if not rs:
+                continue
             ax.plot([r["alpha"] for r in rs], [r["expected_correct"] for r in rs], "o-", color=COLORS[m], label=LABELS[m])
         for m, mark in [("full", "s"), ("random", "^")]:
             for r in (r for r in runs if r["method"] == m and r["n_facts"] == n):
