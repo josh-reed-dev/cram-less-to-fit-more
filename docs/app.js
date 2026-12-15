@@ -162,29 +162,18 @@ function refreshFilters() {
 }
 
 async function init() {
-  // Real results (from `run_grid.py export`) win; the stub (from `make_stub.py`) is a fallback.
+  // Results come from `python demo/run_grid.py export`.
   let data = null;
-  for (const file of ["results.json", "results.stub.json"]) {
-    try {
-      const res = await fetch(file, { cache: "no-cache" });
-      if (res.ok) { data = await res.json(); break; }
-    } catch (e) { /* try the next file */ }
-  }
+  try {
+    const res = await fetch("results.json", { cache: "no-cache" });
+    if (res.ok) data = await res.json();
+  } catch (e) { /* handled below */ }
   if (!data || !data.runs || !data.runs.length) {
     $("status").hidden = false;
-    $("status").textContent = "Results haven't been generated yet. The training runs are in progress; check back soon.";
+    $("status").textContent = "Couldn't load results.json. Try reloading the page.";
     return;
   }
   RUNS = data.runs;
-  if (data.meta && data.meta.stub) {
-    $("status").hidden = false;
-    $("status").textContent = "Placeholder data: these numbers are fake, for building the page. " +
-      "Real training results replace them when they're ready.";
-  }
-  // Hide the "still training" notes once the full preset's runs are exported.
-  const sizes = new Set(RUNS.map((r) => r.size)), betas = new Set(RUNS.map((r) => r.beta));
-  document.querySelectorAll(".pending-size").forEach((el) => { el.hidden = sizes.size > 1; });
-  document.querySelectorAll(".pending-beta").forEach((el) => { el.hidden = betas.size > 1; });
   refreshFilters();
   $("size").onchange = () => { refreshFilters(); drawAll(); };
   for (const id of ["beta", "metric"]) $(id).onchange = drawAll;

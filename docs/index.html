@@ -56,8 +56,7 @@
     <h2>3 · Find the sweet spot for α</h2>
     <p class="predict">🤔 <strong>Predict first:</strong> α is the fraction of facts the selector lets through.
       Too small wastes room; too big overfills. Where's the peak? Then change the number of facts: does the
-      peak move left or right as the data grows? <span class="pending-size">(Switching to a bigger model
-      needs the second model size, which is still training.)</span></p>
+      peak move left or right as the data grows?</p>
     <label class="inline">Facts in training set <select id="facts-a"></select></label>
     <div id="alpha" class="chart" role="img" aria-label="Facts answered correctly versus selection ratio alpha"></div>
     <p class="caption">The dashed line is full-data training (α = 1, no selection). Random pruning is drawn at
@@ -73,9 +72,6 @@
     <h2>4 · Which facts got packed?</h2>
     <p class="predict">🤔 <strong>Predict first:</strong> with a skewed dataset (β = 1), which facts does
       LossHF train on less than full training does: the common ones, the rare ones, or both?</p>
-    <div class="notice pending-beta">The skewed (β = 1) runs are still training, so this section only has
-      uniform data (β = 0) for now. With uniform data, every fact is equally common, so the frequency rank
-      on the x-axis doesn't mean much yet.</div>
     <div class="row">
       <label class="inline">Facts <select id="facts-r"></select></label>
       <label class="inline">Compare full data with <select id="method-r"></select></label>
