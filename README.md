@@ -3,9 +3,7 @@
 > A paper presentation for DS 6340, Generative AI Models in Theory and Practice (Vanderbilt, Fall 2026) · Josh Reed (solo project)
 > Paper: Ye, Feldman & Talwar, *Cram Less to Fit More: Training Data Pruning Improves Memorization of Facts*, ICML 2026 ([arXiv:2604.08519](https://arxiv.org/abs/2604.08519))
 >
-> 🎥 Video: _coming soon_ · 🕹️ Interactive demo: [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/) (§5)
->
-> **Status: work in progress.**
+> 🎥 Video: [watch on YouTube](https://youtu.be/SrjpMRzqsME) · 🕹️ Interactive demo: [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/) (§5)
 
 Read this page top to bottom. It is the whole presentation; the video follows the same sections, presented by Josh alone.
 
@@ -321,7 +319,7 @@ python demo/run_grid.py export   # demo/runs/results.jsonl -> docs/results.json
 
 **Redraw the README figures:** `python demo/make_figures.py` (reads `docs/results.json`, writes `figures/*.png`, one set per model size and β).
 
-**Preview the page locally:** `python3 -m http.server -d docs 8000`, then open http://localhost:8000. Without `docs/results.json` the page falls back to `docs/results.stub.json`, which holds **fake** numbers from `python demo/make_stub.py` (for building the page) and shows a "placeholder data" banner. Once `docs/results.json` is committed, the stub is ignored.
+**Preview the page locally:** `python3 -m http.server -d docs 8000`, then open http://localhost:8000.
 
 **Simplifications vs. the paper:** shorter facts (8 digits, not 22), 2-layer models, loss only on the answer tokens, a coarse α grid, a fixed step budget instead of training to convergence, random pruning only at α = 0.5, and one seed per setting. With one seed, differences of a few hundred facts between methods may be noise.
 
