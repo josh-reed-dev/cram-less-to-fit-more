@@ -3,7 +3,7 @@
 > A paper presentation for DS 6340, Generative AI Models in Theory and Practice (Vanderbilt, Fall 2026) · Josh Reed (solo project)
 > Paper: Ye, Feldman & Talwar, *Cram Less to Fit More: Training Data Pruning Improves Memorization of Facts*, ICML 2026 ([arXiv:2604.08519](https://arxiv.org/abs/2604.08519))
 >
-> 🎥 Video: _coming soon_ · 🕹️ Interactive demo: [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/) (§5)
+> 🎥 Video: [watch on YouTube](https://youtu.be/SrjpMRzqsME) · 🕹️ Interactive demo: [josh-reed-dev.github.io/cram-less-to-fit-more](https://josh-reed-dev.github.io/cram-less-to-fit-more/) (§5)
 
 Read this page top to bottom. It is the whole presentation; the video follows the same sections, presented by Josh alone.
 
